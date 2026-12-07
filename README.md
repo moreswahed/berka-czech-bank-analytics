@@ -2,7 +2,7 @@
 
 An end-to-end retail banking data engineering and business intelligence project analyzing **4,500 retail accounts**, **682 loan contracts**, **892 payment cards**, and **1.05M+ financial transactions** across **77 districts** in the Czech Republic (1993–1998).
 
-**[Live Interactive Dashboard](https://<YOUR-USERNAME>.github.io/berka-czech-bank-analytics/)**
+
 
 ---
 
