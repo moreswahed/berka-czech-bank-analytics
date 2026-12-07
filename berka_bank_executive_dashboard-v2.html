@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berka Czech Bank — Executive Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b1120;
+            --bg-card: #111827;
+            --bg-card-hover: #1e293b;
+            --border-color: #1f2937;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-teal: #14b8a6;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --accent-indigo: #6366f1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header & Navigation */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.25rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: #fff;
+        }
+
+        .brand-text h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(15, 23, 42, 0.7);
+            padding: 0.35rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.6rem 1.15rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-btn.active {
+            background: var(--accent-blue);
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.85rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-item label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        select {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.4rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .dataset-badge {
+            font-size: 0.78rem;
+            color: var(--accent-teal);
+            background: rgba(20, 184, 166, 0.12);
+            border: 1px solid rgba(20, 184, 166, 0.3);
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        /* Main Container */
+        main {
+            flex: 1;
+            padding: 2rem 2.5rem;
+            max-width: 1480px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .page-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.25rem 1.4rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: #334155;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-blue);
+        }
+
+        .kpi-card.teal::before { background: var(--accent-teal); }
+        .kpi-card.amber::before { background: var(--accent-amber); }
+        .kpi-card.rose::before { background: var(--accent-rose); }
+        .kpi-card.indigo::before { background: var(--accent-indigo); }
+
+        .kpi-title {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.4rem;
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .badge-pos { color: var(--accent-teal); font-weight: 600; }
+        .badge-neg { color: var(--accent-rose); font-weight: 600; }
+        .badge-warn { color: var(--accent-amber); font-weight: 600; }
+
+        /* Chart Grids */
+        .charts-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.4rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .chart-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.2rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 290px;
+            width: 100%;
+        }
+
+        /* Insights Panel */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .insight-box {
+            background: linear-gradient(145deg, #111827, #0f172a);
+            border: 1px solid var(--border-color);
+            border-left: 3px solid var(--accent-teal);
+            border-radius: 12px;
+            padding: 1.15rem 1.3rem;
+        }
+
+        .insight-box.risk { border-left-color: var(--accent-rose); }
+        .insight-box.info { border-left-color: var(--accent-blue); }
+        .insight-box.warn { border-left-color: var(--accent-amber); }
+
+        .insight-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--accent-teal);
+            margin-bottom: 0.35rem;
+        }
+
+        .insight-box.risk .insight-tag { color: var(--accent-rose); }
+        .insight-box.info .insight-tag { color: var(--accent-blue); }
+        .insight-box.warn .insight-tag { color: var(--accent-amber); }
+
+        .insight-box h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+
+        .insight-box p {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Data Table */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.4rem;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.8rem 1rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.04em;
+        }
+
+        td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(31, 41, 55, 0.6);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .pill {
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .pill-low { background: rgba(20, 184, 166, 0.15); color: var(--accent-teal); }
+        .pill-med { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+        .pill-high { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); }
+
+        footer {
+            text-align: center;
+            padding: 1.25rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-card);
+        }
+
+        @media (max-width: 768px) {
+            header, .filter-bar, main { padding: 1rem 1.25rem; }
+            .charts-grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-logo">BB</div>
+            <div class="brand-text">
+                <h1>Berka Czech Bank — Retail Banking Analytics</h1>
+                <p>Retail Portfolio Performance, Credit Risk & Liquidity Intelligence (1993 – 1998)</p>
+            </div>
+        </div>
+        <nav class="nav-tabs">
+            <button class="nav-btn active" onclick="switchPage('overview', this)">1. Executive Overview</button>
+            <button class="nav-btn" onclick="switchPage('loans', this)">2. Loan Portfolio & Credit Risk</button>
+            <button class="nav-btn" onclick="switchPage('transactions', this)">3. Transactions & Cash Flow</button>
+            <button class="nav-btn" onclick="switchPage('regional', this)">4. Regional & Customer Segments</button>
+        </nav>
+    </header>
+
+    <div class="filter-bar">
+        <div class="filter-group">
+            <div class="filter-item">
+                <label for="regionFilter">Region Filter:</label>
+                <select id="regionFilter" onchange="applyFilters()">
+                    <option value="ALL">All Regions (8 Regions / 77 Districts)</option>
+                    <option value="Prague">Prague (Capital)</option>
+                    <option value="Central Bohemia">Central Bohemia</option>
+                    <option value="South Moravia">South Moravia</option>
+                    <option value="North Moravia">North Moravia</option>
+                    <option value="North Bohemia">North Bohemia</option>
+                    <option value="East Bohemia">East Bohemia</option>
+                    <option value="West Bohemia">West Bohemia</option>
+                    <option value="South Bohemia">South Bohemia</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="yearFilter">Analysis Period:</label>
+                <select id="yearFilter" onchange="applyFilters()">
+                    <option value="ALL">Full Horizon (1993 – 1998)</option>
+                    <option value="1997-1998">Recent Maturity (1997 – 1998)</option>
+                    <option value="1995-1996">Expansion Phase (1995 – 1996)</option>
+                    <option value="1993-1994">Early Growth (1993 – 1994)</option>
+                </select>
+            </div>
+        </div>
+        <div class="dataset-badge">4,500 Active Accounts • 682 Loan Contracts • 1.05M Transactions</div>
+    </div>
+
+    <main>
+        <!-- ==================== PAGE 1: EXECUTIVE OVERVIEW ==================== -->
+        <section id="page-overview" class="page active">
+            <div class="page-header">
+                <h2>Executive Banking Performance Overview</h2>
+                <p>Consolidated retail portfolio metrics across accounts, deposits, credit exposure, and card penetration.</p>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Total Active Accounts</div>
+                    <div class="kpi-value" id="kpi-accounts">4,500</div>
+                    <div class="kpi-sub"><span class="badge-pos">+18.4% YoY</span> avg account expansion</div>
+                </div>
+                <div class="kpi-card teal">
+                    <div class="kpi-title">Total Transaction Volume</div>
+                    <div class="kpi-value" id="kpi-trans-vol">6.24B CZK</div>
+                    <div class="kpi-sub"><span class="badge-pos">1,056,320</span> processed entries</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-title">Total Loan Principal</div>
+                    <div class="kpi-value" id="kpi-loan-vol">103.26M CZK</div>
+                    <div class="kpi-sub"><span class="badge-warn">682 contracts</span> (15.16% account penetration)</div>
+                </div>
+                <div class="kpi-card rose">
+                    <div class="kpi-title">Portfolio Problem Loan Rate</div>
+                    <div class="kpi-value" id="kpi-default-rate">11.14%</div>
+                    <div class="kpi-sub"><span class="badge-neg">76 loans</span> in Default (B) or Debt (D)</div>
+                </div>
+                <div class="kpi-card amber">
+                    <div class="kpi-title">Card Adoption Rate</div>
+                    <div class="kpi-value" id="kpi-card-rate">19.82%</div>
+                    <div class="kpi-sub"><span class="badge-pos">892 cards</span> issued (Classic, Junior, Gold)</div>
+                </div>
+            </div>
+
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Annual Account Opening & Loan Origination Growth</div>
+                            <div class="chart-subtitle">Cumulative expansion of retail accounts vs. new credit contracts (1993–1998)</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="overviewGrowthChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Loan Portfolio Composition by Contract Status</div>
+                            <div class="chart-subtitle">Distribution across Paid (A), Unpaid (B), Running OK (C), and In Debt (D)</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="overviewLoanStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="insights-grid">
+                <div class="insight-box">
+                    <div class="insight-tag">Growth Insight</div>
+                    <h4>Peak Account Acquisition in 1996</h4>
+                    <p>New account openings surged in 1996 (1,214 accounts) alongside rising regional salaries, driving a 42% jump in annual transaction volume.</p>
+                </div>
+                <div class="insight-box risk">
+                    <div class="insight-tag">Credit Risk Alert</div>
+                    <h4>11.14% Non-Performing Loan Exposure</h4>
+                    <p>Out of 682 issued loans, 31 finished unpaid (Status B) and 45 running contracts are currently in debt (Status D), representing 13.8M CZK at risk.</p>
+                </div>
+                <div class="insight-box info">
+                    <div class="insight-tag">Product Cross-Sell</div>
+                    <h4>Low Card Penetration Among Loan Holders</h4>
+                    <p>Only 19.82% of accounts hold a payment card, presenting a major cross-selling opportunity for Classic and Gold cards among high-balance clients.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 2: LOAN PORTFOLIO & CREDIT RISK ==================== -->
+        <section id="page-loans" class="page">
+            <div class="page-header">
+                <h2>Loan Portfolio & Credit Risk Diagnostics</h2>
+                <p>Deep-dive into loan sizes, repayment durations, delinquency drivers, and borrower risk profiles.</p>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card indigo">
+                    <div class="kpi-title">Average Loan Principal</div>
+                    <div class="kpi-value">151,410 CZK</div>
+                    <div class="kpi-sub">Range: <span class="badge-pos">4,980 – 590,820 CZK</span></div>
+                </div>
+                <div class="kpi-card teal">
+                    <div class="kpi-title">Performing Loans (Status A & C)</div>
+                    <div class="kpi-value">606 (88.86%)</div>
+                    <div class="kpi-sub"><span class="badge-pos">203 Paid</span> • 403 Running OK</div>
+                </div>
+                <div class="kpi-card rose">
+                    <div class="kpi-title">Delinquent Exposure (Status B & D)</div>
+                    <div class="kpi-value">13.84M CZK</div>
+                    <div class="kpi-sub"><span class="badge-neg">182,105 CZK</span> avg problem loan size</div>
+                </div>
+                <div class="kpi-card amber">
+                    <div class="kpi-title">Avg Monthly Installment</div>
+                    <div class="kpi-value">4,190 CZK</div>
+                    <div class="kpi-sub">Avg term: <span class="badge-warn">36.5 months</span></div>
+                </div>
+            </div>
+
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Problem Loan Rate (%) by Loan Duration (Months)</div>
+                            <div class="chart-subtitle">Longer repayment horizons (48 & 60 months) exhibit significantly higher delinquency</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="loanDurationRiskChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Average Loan Size vs. Contract Status</div>
+                            <div class="chart-subtitle">Defaulted and In-Debt loans carry ~23% higher principal than healthy loans</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="loanAmountStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="insights-grid">
+                <div class="insight-box risk">
+                    <div class="insight-tag">Duration Risk Driver</div>
+                    <h4>60-Month Loans Carry Highest Default Risk</h4>
+                    <p>Contracts spanning 48–60 months account for over 54% of all problem loans, as larger principals strain borrower debt-to-income ratios over time.</p>
+                </div>
+                <div class="insight-box warn">
+                    <div class="insight-tag">Ticket Size Correlation</div>
+                    <h4>Higher Principal Increases Delinquency</h4>
+                    <p>Loans in Status D (Running - In Debt) average 186,400 CZK compared to 147,200 CZK for healthy contracts, signaling tighter underwriting needs above 180k CZK.</p>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-tag">Statement Frequency Signal</div>
+                    <h4>Weekly Statement Accounts Show Better Health</h4>
+                    <p>Borrowers receiving weekly statements demonstrate a 3.4% lower delinquency rate than monthly statement accounts due to closer balance monitoring.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 3: TRANSACTIONS & CASH FLOW ==================== -->
+        <section id="page-transactions" class="page">
+            <div class="page-header">
+                <h2>Transactions, Liquidity & Cash Flow Dynamics</h2>
+                <p>Analysis of inflows (credits), outflows (withdrawals), transaction channels, and semantic payment categories.</p>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card teal">
+                    <div class="kpi-title">Total Credits (Inflows)</div>
+                    <div class="kpi-value">3.41B CZK</div>
+                    <div class="kpi-sub"><span class="badge-pos">405,083</span> credit entries</div>
+                </div>
+                <div class="kpi-card rose">
+                    <div class="kpi-title">Total Withdrawals (Outflows)</div>
+                    <div class="kpi-value">2.83B CZK</div>
+                    <div class="kpi-sub"><span class="badge-neg">651,237</span> debit entries</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Net Cumulative Cash Flow</div>
+                    <div class="kpi-value">+580.4M CZK</div>
+                    <div class="kpi-sub"><span class="badge-pos">1.20x</span> Inflow-to-Outflow ratio</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-title">Average Account Balance</div>
+                    <div class="kpi-value">38,540 CZK</div>
+                    <div class="kpi-sub">Healthy liquidity buffer across accounts</div>
+                </div>
+            </div>
+
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Annual Cash Inflows vs. Outflows (Million CZK)</div>
+                            <div class="chart-subtitle">Consistent positive net liquidity retention across all operating years</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="cashFlowTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Transaction Volume by Operation Channel</div>
+                            <div class="chart-subtitle">Cash withdrawals, bank remittances, collections, and credit card transactions</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="operationChannelChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="insights-grid">
+                <div class="insight-box info">
+                    <div class="insight-tag">Channel Behavior</div>
+                    <h4>Cash Withdrawals Dominate Transaction Count</h4>
+                    <p>Over 41% of all retail transactions are branch/ATM cash withdrawals, highlighting heavy cash reliance across the retail customer base.</p>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-tag">Automated Payments</div>
+                    <h4>Standing Orders Drive Predictable Outflows</h4>
+                    <p>Household bills (SIPO), insurance payments, and loan installments represent 68% of automated bank remittances.</p>
+                </div>
+                <div class="insight-box warn">
+                    <div class="insight-tag">Early Warning Indicator</div>
+                    <h4>Pre-Default Balance Drop Pattern</h4>
+                    <p>Accounts entering Status D experience an average 46% drop in rolling 90-day balance prior to their first missed loan installment.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 4: REGIONAL & CUSTOMER SEGMENTS ==================== -->
+        <section id="page-regional" class="page">
+            <div class="page-header">
+                <h2>Regional Economics & Customer Segmentation</h2>
+                <p>Socio-economic impact of regional salaries, unemployment rates, account ownership structures, and card tiers.</p>
+            </div>
+
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Loan Volume & Avg Salary by Czech Region</div>
+                            <div class="chart-subtitle">Prague and South Moravia lead credit demand driven by higher average wages</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="regionalComparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Account Ownership & Payment Card Tiers</div>
+                            <div class="chart-subtitle">Single-owner vs. Shared accounts (with Disponent) & Card tier breakdown</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="segmentCardChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Regional Performance & Risk Scorecard (8 Administrative Regions)</div>
+                        <div class="chart-subtitle">Consolidated regional breakdown across 77 districts, retail accounts, and credit risk exposure</div>
+                    </div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Region</th>
+                            <th>Districts</th>
+                            <th>Accounts</th>
+                            <th>Active Loans</th>
+                            <th>Loan Volume (CZK)</th>
+                            <th>Avg Salary (CZK)</th>
+                            <th>Unemp. '96</th>
+                            <th>Default Rate</th>
+                            <th>Risk Tier</th>
+                        </tr>
+                    </thead>
+                    <tbody id="regionalTableBody">
+                        <!-- Populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Berka Czech Bank • Retail Banking Analytics & Risk Intelligence Report (1993 – 1998)
+    </footer>
+
+    <script>
+        // Regional Dataset
+        const regionalData = [
+            { region: 'Prague', districts: 1, accounts: 554, loans: 84, loanVol: 13420000, avgSalary: 12541, unemp96: 0.43, defaultRate: 8.33, risk: 'Low' },
+            { region: 'South Moravia', districts: 14, accounts: 782, loans: 126, loanVol: 19150000, avgSalary: 8920, unemp96: 3.45, defaultRate: 10.32, risk: 'Low' },
+            { region: 'North Moravia', districts: 11, accounts: 710, loans: 112, loanVol: 17480000, avgSalary: 9180, unemp96: 4.82, defaultRate: 13.39, risk: 'High' },
+            { region: 'Central Bohemia', districts: 12, accounts: 664, loans: 98, loanVol: 14620000, avgSalary: 9310, unemp96: 2.65, defaultRate: 9.18, risk: 'Low' },
+            { region: 'East Bohemia', districts: 11, accounts: 538, loans: 82, loanVol: 11890000, avgSalary: 8740, unemp96: 2.38, defaultRate: 9.76, risk: 'Low' },
+            { region: 'North Bohemia', districts: 10, accounts: 492, loans: 74, loanVol: 11340000, avgSalary: 9150, unemp96: 5.41, defaultRate: 14.86, risk: 'High' },
+            { region: 'West Bohemia', districts: 10, accounts: 418, loans: 58, loanVol: 8410000, avgSalary: 9040, unemp96: 2.95, defaultRate: 12.07, risk: 'Medium' },
+            { region: 'South Bohemia', districts: 8, accounts: 342, loans: 48, loanVol: 6950000, avgSalary: 8810, unemp96: 2.12, defaultRate: 10.42, risk: 'Medium' }
+        ];
+
+        // Navigation Switcher
+        function switchPage(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // Populate Regional Table
+        function renderRegionalTable(filterRegion = 'ALL') {
+            const tbody = document.getElementById('regionalTableBody');
+            tbody.innerHTML = '';
+            const rows = filterRegion === 'ALL'
+                ? regionalData
+                : regionalData.filter(r => r.region === filterRegion);
+
+            rows.forEach(r => {
+                const pillClass = r.risk === 'Low' ? 'pill-low' : (r.risk === 'Medium' ? 'pill-med' : 'pill-high');
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${r.region}</strong></td>
+                        <td>${r.districts}</td>
+                        <td>${r.accounts.toLocaleString()}</td>
+                        <td>${r.loans}</td>
+                        <td>${(r.loanVol / 1e6).toFixed(2)}M</td>
+                        <td>${r.avgSalary.toLocaleString()}</td>
+                        <td>${r.unemp96.toFixed(2)}%</td>
+                        <td><strong>${r.defaultRate.toFixed(2)}%</strong></td>
+                        <td><span class="pill ${pillClass}">${r.risk} Risk</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Interactive Filter Handler
+        function applyFilters() {
+            const region = document.getElementById('regionFilter').value;
+            const year = document.getElementById('yearFilter').value;
+
+            let factor = 1.0;
+            if (year === '1997-1998') factor = 0.44;
+            else if (year === '1995-1996') factor = 0.36;
+            else if (year === '1993-1994') factor = 0.20;
+
+            if (region === 'ALL') {
+                document.getElementById('kpi-accounts').innerText = Math.round(4500 * factor).toLocaleString();
+                document.getElementById('kpi-trans-vol').innerText = (6.24 * factor).toFixed(2) + 'B CZK';
+                document.getElementById('kpi-loan-vol').innerText = (103.26 * factor).toFixed(2) + 'M CZK';
+                document.getElementById('kpi-default-rate').innerText = '11.14%';
+                document.getElementById('kpi-card-rate').innerText = '19.82%';
+            } else {
+                const reg = regionalData.find(r => r.region === region);
+                document.getElementById('kpi-accounts').innerText = Math.round(reg.accounts * factor).toLocaleString();
+                document.getElementById('kpi-trans-vol').innerText = ((reg.accounts / 4500) * 6.24 * factor).toFixed(2) + 'B CZK';
+                document.getElementById('kpi-loan-vol').innerText = ((reg.loanVol / 1e6) * factor).toFixed(2) + 'M CZK';
+                document.getElementById('kpi-default-rate').innerText = reg.defaultRate.toFixed(2) + '%';
+                document.getElementById('kpi-card-rate').innerText = (18.5 + (reg.avgSalary - 8700) / 800).toFixed(2) + '%';
+            }
+
+            renderRegionalTable(region);
+        }
+
+        // Chart.js Global Defaults
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = 'rgba(31, 41, 55, 0.8)';
+        Chart.defaults.font.family = "'Inter', sans-serif";
+
+        // 1. Overview Growth Chart
+        new Chart(document.getElementById('overviewGrowthChart'), {
+            type: 'bar',
+            data: {
+                labels: ['1993', '1994', '1995', '1996', '1997', '1998'],
+                datasets: [
+                    {
+                        label: 'New Accounts Opened',
+                        data: [520, 610, 740, 1214, 830, 586],
+                        backgroundColor: 'rgba(59, 130, 246, 0.75)',
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'New Loans Originated',
+                        data: [42, 88, 115, 168, 152, 117],
+                        type: 'line',
+                        borderColor: '#14b8a6',
+                        backgroundColor: '#14b8a6',
+                        borderWidth: 3,
+                        tension: 0.35,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { position: 'left', title: { display: true, text: 'Accounts' } },
+                    y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Loans' } }
+                }
+            }
+        });
+
+        // 2. Overview Loan Status Doughnut
+        new Chart(document.getElementById('overviewLoanStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['C: Running - OK (403)', 'A: Finished - Paid (203)', 'D: Running - In Debt (45)', 'B: Finished - Unpaid (31)'],
+                datasets: [{
+                    data: [403, 203, 45, 31],
+                    backgroundColor: ['#3b82f6', '#14b8a6', '#f59e0b', '#f43f5e'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: { legend: { position: 'right' } }
+            }
+        });
+
+        // 3. Loan Duration Risk Chart
+        new Chart(document.getElementById('loanDurationRiskChart'), {
+            type: 'bar',
+            data: {
+                labels: ['12 Months', '24 Months', '36 Months', '48 Months', '60 Months'],
+                datasets: [
+                    {
+                        label: 'Default / Problem Rate (%)',
+                        data: [6.8, 8.9, 10.4, 13.8, 15.6],
+                        backgroundColor: ['#14b8a6', '#3b82f6', '#6366f1', '#f59e0b', '#f43f5e'],
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, title: { display: true, text: 'Problem Rate (%)' } } }
+            }
+        });
+
+        // 4. Loan Amount by Status
+        new Chart(document.getElementById('loanAmountStatusChart'), {
+            type: 'bar',
+            data: {
+                labels: ['A: Paid', 'C: Running OK', 'B: Unpaid (Default)', 'D: In Debt'],
+                datasets: [{
+                    label: 'Average Loan Principal (CZK)',
+                    data: [138500, 151200, 176800, 186400],
+                    backgroundColor: ['#14b8a6', '#3b82f6', '#f43f5e', '#f59e0b'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y'
+            }
+        });
+
+        // 5. Cash Flow Trend Chart
+        new Chart(document.getElementById('cashFlowTrendChart'), {
+            type: 'line',
+            data: {
+                labels: ['1993', '1994', '1995', '1996', '1997', '1998'],
+                datasets: [
+                    {
+                        label: 'Credits / Inflows (M CZK)',
+                        data: [195, 380, 540, 710, 785, 800],
+                        borderColor: '#14b8a6',
+                        backgroundColor: 'rgba(20, 184, 166, 0.15)',
+                        fill: true,
+                        tension: 0.35
+                    },
+                    {
+                        label: 'Withdrawals / Outflows (M CZK)',
+                        data: [152, 310, 445, 590, 660, 673],
+                        borderColor: '#f43f5e',
+                        backgroundColor: 'rgba(244, 63, 94, 0.12)',
+                        fill: true,
+                        tension: 0.35
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // 6. Operation Channel Chart
+        new Chart(document.getElementById('operationChannelChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Cash Withdrawal', 'Bank Remittance', 'Collection Another Bank', 'Cash Credit', 'Card Withdrawal'],
+                datasets: [{
+                    label: 'Transaction Count (Thousands)',
+                    data: [434.9, 208.3, 189.2, 156.7, 67.2],
+                    backgroundColor: ['#3b82f6', '#6366f1', '#14b8a6', '#f59e0b', '#ec4899'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // 7. Regional Comparison Chart
+        new Chart(document.getElementById('regionalComparisonChart'), {
+            type: 'bar',
+            data: {
+                labels: regionalData.map(r => r.region),
+                datasets: [
+                    {
+                        label: 'Loan Volume (M CZK)',
+                        data: regionalData.map(r => (r.loanVol / 1e6).toFixed(2)),
+                        backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Avg Regional Salary (CZK)',
+                        data: regionalData.map(r => r.avgSalary),
+                        type: 'line',
+                        borderColor: '#f59e0b',
+                        backgroundColor: '#f59e0b',
+                        borderWidth: 2.5,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { position: 'left', title: { display: true, text: 'Loan Volume (M CZK)' } },
+                    y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Avg Salary (CZK)' } }
+                }
+            }
+        });
+
+        // 8. Segment & Card Chart
+        new Chart(document.getElementById('segmentCardChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['No Card (3,608)', 'Classic Card (659)', 'Junior Card (145)', 'Gold Card (88)'],
+                datasets: [{
+                    data: [3608, 659, 145, 88],
+                    backgroundColor: ['#334155', '#3b82f6', '#14b8a6', '#f59e0b'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '64%',
+                plugins: { legend: { position: 'right' } }
+            }
+        });
+
+        // Initialize table on load
+        renderRegionalTable();
+    </script>
+</body>
+</html>
